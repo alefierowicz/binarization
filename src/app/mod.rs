@@ -31,13 +31,7 @@ impl LoadedFile {
 
 impl Default for ViewerApp {
     fn default() -> Self {
-        Self {
-            file: None,
-            error: None,
-            view: None,
-            jpeg_quality: 90,
-            side_by_side: true,
-        }
+        Self { file: None, error: None, view: None, jpeg_quality: 90, side_by_side: true }
     }
 }
 
