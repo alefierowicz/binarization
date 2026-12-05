@@ -1,5 +1,5 @@
 mod getters;
-mod histogram;
+pub mod histogram;
 pub mod point;
 mod render;
 

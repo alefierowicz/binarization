@@ -13,7 +13,6 @@ impl Volume {
         if x >= self.w || y >= self.h {
             return None;
         }
-        // the check above guarantees the pixel is inside the image, so indexing can't fail
         let start = (y * self.w + x) * 3;
 
         Some([self.data[start], self.data[start + 1], self.data[start + 2]])
