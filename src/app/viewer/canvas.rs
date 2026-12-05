@@ -52,10 +52,10 @@ impl ViewerApp {
         let Some(file) = &self.file else { return };
 
         egui::CentralPanel::default().show(ui, |ui| {
-            let panes = if self.side_by_side {
-                vec![("original", &file.original), ("result", &file.result)]
+            let panes = if self.show_original {
+                vec![("original", &file.original), ("histogram", &file.result)]
             } else {
-                vec![("result", &file.result)]
+                vec![("result", &file.result), ("histogram", &file.result)]
             };
 
             // lay out the panes and reserve their space

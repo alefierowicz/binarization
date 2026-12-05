@@ -1,16 +1,18 @@
 use eframe::egui;
 
-use crate::volume::Volume;
+use crate::volume::{Volume, histogram::Histogram};
 
 /// a volume together with the GPU texture rendered from it.
 pub(super) struct Layer {
     volume: Volume,
     texture: Option<egui::TextureHandle>,
+    histograms: [Histogram; 3],
 }
 
 impl Layer {
     pub(super) fn new(volume: Volume) -> Self {
-        Self { volume, texture: None }
+        let histograms = volume.histograms();
+        Self { volume, texture: None, histograms }
     }
 
     pub(super) fn volume(&self) -> &Volume {
@@ -23,6 +25,7 @@ impl Layer {
 
     /// the only way to change the image - drops the stale texture so it gets rebuilt
     pub(super) fn replace_volume(&mut self, volume: Volume) {
+        self.histograms = volume.histograms();
         self.volume = volume;
         self.texture = None;
     }
@@ -35,5 +38,9 @@ impl Layer {
             let image = egui::ColorImage::from_rgb(size, &pixels);
             self.texture = Some(ctx.load_texture(name, image, egui::TextureOptions::NEAREST));
         }
+    }
+
+    pub(super) fn histograms(&self) -> &[Histogram; 3] {
+        &self.histograms
     }
 }
