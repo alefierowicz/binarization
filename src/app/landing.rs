@@ -10,7 +10,7 @@ impl ViewerApp {
             ui.vertical_centered(|ui| {
                 ui.add_space(ui.available_height() / 3.0);
                 ui.label(
-                    egui::RichText::new("image viewer").size(44.0).family(egui::FontFamily::Name(theme::BOLD.into())),
+                    egui::RichText::new("binarization").size(44.0).family(egui::FontFamily::Name(theme::BOLD.into())),
                 );
                 ui.add_space(24.0);
 

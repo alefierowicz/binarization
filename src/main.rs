@@ -6,7 +6,7 @@ mod theme;
 mod volume;
 fn main() -> eframe::Result {
     eframe::run_native(
-        "image Viewer",
+        "binarization",
         eframe::NativeOptions::default(),
         Box::new(|cc| {
             theme::apply(&cc.egui_ctx);

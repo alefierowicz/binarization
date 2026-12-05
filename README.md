@@ -1,28 +1,19 @@
-# przeksztalcenia punktowe & zmiana jakosci obrazow 
-
-Aby projekt został oceniony maksymalnie, powinien posiadać następujące funkcjonalności:
-
-### Przekształcenia punktowe
+# Operacje na histogramie & binaryzacja
+## a. Histogram
 
 - Wczytanie obrazu (np. w analogiczny sam sposób, jaki był wykonany w ramach Projektu 2),
-- Wykonywanie następujących operacji na wczytanym obrazie:
-- Dodawanie (dowolnych podanych przez użytkownika wartości),
-- Odejmowanie (dowolnych podanych przez użytkownika wartości),
-- Mnożenie (przez dowolne podane przez użytkownika wartości),
-- Dzielenie (przez dowolne podane przez użytkownika wartości),
-- Zmiana jasności (o dowolny podany przez użytkownika poziom),
-- Przejście do skali szarości (na dwa sposoby)
-- Przekształcenia punktowe należy zaimplementować samodzielnie, wykorzystanie bibliotek jest wykluczone.
-### Metody polepszania jakości obrazów
+- Implementacja i zaprezentowanie działania normalizacji obrazu poprzez:
+    - rozszerzenie histogramu,
+    - wyrównanie (equalization) histogramu.
 
+## b. Binaryzacja
 - Wczytanie obrazu (np. w analogiczny sam sposób, jaki był wykonany w ramach Projektu 2),
-- Implementacja następujących filtrów  oraz zaprezentowanie ich działania na wczytanym obrazie:
-    - Filtr wygładzający (uśredniający),
-    - Filtr medianowy,
-    - Filtr wykrywania krawędzi (sobel),
-    - Filtr górnoprzepustowy wyostrzający,
-    - Filtr rozmycie gaussowskie z wyborem sigma (należy pamiętać o optymalizacji przy większych wartościach),
-- Splot maski dowolnego rozmiaru i dowolnych wartości elementów maski,
-Spośród powyższych filtrów obowiązkowa jest implementacja filtrów 1 - 5. Za implementację filtru 6 przyznane zostaną dodatkowe punkty.
+- Implementacja i zaprezentowanie działania binaryzacji z ustaleniem progów binaryzacji w następujący sposób:
+    - Ręcznie przez użytkownika - użytkownik podaje próg bezpośrednio,
+    - Procentowa selekcja czarnego (ang. Percent Black Selection),
+    - Selekcja iteratywna średniej (ang. Mean Iterative Selection),
+    - Selekcja entropii (ang. Entropy Selection),
+    - Błąd Minimalny (ang. Minimum Error),
+    - Metoda rozmytego błędu minimalnego (ang. Fuzzy Minimum Error).
 
-> Filtry należy zaimplementować samodzielnie, wykorzystanie bibliotek jest wykluczone.
+> Wymagane z b) - #1 oraz przynajmniej 2 sposrod 2-6.

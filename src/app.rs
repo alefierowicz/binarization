@@ -13,36 +13,6 @@ pub struct ViewerApp {
     jpeg_quality: u8,
     /// original and result next to each other, or only the result
     side_by_side: bool,
-    /// value for the point operations, in the image's own units
-    point_value: f64,
-    /// which channel(s) the point operations change
-    point_channel: Channel,
-    point_brightness: f64,
-    filter_sigma: f64,
-    /// window size for the median filter: 3, 5, 7 or 9
-    median_size: usize,
-}
-
-/// channel choice for the point operations
-#[derive(Clone, Copy, PartialEq)]
-enum Channel {
-    All,
-    R,
-    G,
-    B,
-}
-
-impl Channel {
-    const ALL: [Channel; 4] = [Channel::All, Channel::R, Channel::G, Channel::B];
-
-    fn label(self) -> &'static str {
-        match self {
-            Channel::All => "all",
-            Channel::R => "R",
-            Channel::G => "G",
-            Channel::B => "B",
-        }
-    }
 }
 
 /// an open image: the untouched original and the result that operations are applied to.
@@ -67,11 +37,6 @@ impl Default for ViewerApp {
             view: None,
             jpeg_quality: 90,
             side_by_side: true,
-            point_value: 0.0,
-            point_channel: Channel::All,
-            point_brightness: 0.0,
-            filter_sigma: 1.0,
-            median_size: 3,
         }
     }
 }
@@ -135,18 +100,6 @@ impl ViewerApp {
         let original = file.original.volume().clone();
 
         self.set_result(original);
-    }
-
-    /// R, G, B values for a point operation: the value on the selected channel(s),
-    /// `neutral` (the value that leaves a sample unchanged) on the others
-    fn channel_values(&self, neutral: f64) -> [f64; 3] {
-        let v = self.point_value;
-        match self.point_channel {
-            Channel::All => [v, v, v],
-            Channel::R => [v, neutral, neutral],
-            Channel::G => [neutral, v, neutral],
-            Channel::B => [neutral, neutral, v],
-        }
     }
 
     /// runs any operation on the result, so operations stack. `op` gets the current result

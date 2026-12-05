@@ -1,4 +1,3 @@
-pub mod filter;
 mod getters;
 pub mod point;
 mod render;

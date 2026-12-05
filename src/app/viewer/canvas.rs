@@ -86,7 +86,7 @@ impl ViewerApp {
         let painter = ui.painter_at(rect);
 
         let Some(texture) = layer.texture() else { return };
-        let image_size = texture.size_vec2();
+        let image_size = texture.resolution_vec2();
         let image_rect = egui::Rect::from_min_size(rect.min + view.offset, image_size * view.zoom);
         let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
         painter.image(texture.id(), image_rect, uv, egui::Color32::WHITE);
