@@ -4,9 +4,14 @@ use super::View;
 use crate::app::ViewerApp;
 use crate::app::layer::Layer;
 use crate::volume::Volume;
+use crate::volume::histogram::Histogram;
+use egui_plot::{Bar, BarChart, ColorConflictHandling, Legend, Plot, uniform_grid_spacer};
 
 const MIN_LABEL_ZOOM: f32 = 30.0;
 const PANE_GAP: f32 = 8.0;
+const HISTOGRAM_BARS: usize = 256;
+const GHOST_ALPHA: u8 = 60;
+const RESULT_ALPHA: u8 = 115;
 
 impl View {
     /// zoom and offset that fit the whole image into a pane, centered
@@ -78,10 +83,71 @@ impl ViewerApp {
         });
     }
 
-    /// right pane: the result's histogram, with the original's drawn faintly behind it
-    fn show_histogram(ui: &mut egui::Ui, _original: &Layer, _result: &Layer) {
-        // TODO step 2b/2d: group bins for display and draw them with egui_plot
-        ui.centered_and_justified(|ui| ui.label("histogram goes here"));
+    fn show_histogram(ui: &mut egui::Ui, original: &Layer, result: &Layer) {
+        const CHANNELS: [(&str, [u8; 3]); 3] = [("R", [255, 0, 0]), ("G", [0, 255, 0]), ("B", [0, 0, 255])];
+
+        const ASPECT: f32 = 1.5;
+
+        let maxval = result.histograms()[0].maxval() as f64;
+        // tallest bar across both layers, so the y range fits whichever is higher
+        let tallest = [original, result]
+            .iter()
+            .flat_map(|layer| layer.histograms())
+            .flat_map(|histogram| histogram.display_bins(HISTOGRAM_BARS))
+            .map(|(_, height, _)| height)
+            .fold(0.0, f64::max);
+
+        // fixed aspect instead of filling the tall pane, centred vertically
+        let width = ui.available_width();
+        let height = (width / ASPECT).min(ui.available_height());
+        ui.add_space((ui.available_height() - height) / 2.0);
+
+        let unit = (maxval + 1.0) / HISTOGRAM_BARS as f64;
+        let x_steps = [8.0 * unit, 32.0 * unit, 64.0 * unit];
+
+        Plot::new("histogram")
+            .width(width)
+            .height(height)
+            .x_grid_spacer(uniform_grid_spacer(move |_| x_steps))
+            .allow_zoom(false)
+            .allow_drag(false)
+            .allow_scroll(false)
+            .allow_boxed_zoom(false)
+            .legend(
+                Legend::default().color_conflict_handling(ColorConflictHandling::PickLast).follow_insertion_order(true),
+            )
+            .show(ui, |plot_ui| {
+                plot_ui.set_plot_bounds_x(-0.5..=maxval + 0.5);
+                plot_ui.set_plot_bounds_y(0.0..=tallest * 1.05);
+
+                for (layer, alpha, suffix) in [(original, GHOST_ALPHA, " (original)"), (result, RESULT_ALPHA, "")] {
+                    for (histogram, (name, [r, g, b])) in layer.histograms().iter().zip(CHANNELS) {
+                        let color = egui::Color32::from_rgba_unmultiplied(r, g, b, alpha);
+                        let tooltip = format!("{name}{suffix}");
+                        plot_ui.bar_chart(Self::build_bar_chart(histogram, name, &tooltip, color));
+                    }
+                }
+            });
+    }
+
+    fn build_bar_chart(histogram: &Histogram, name: &str, tooltip: &str, color: egui::Color32) -> BarChart {
+        let bins = histogram.display_bins(HISTOGRAM_BARS);
+        let bars = bins
+            .into_iter()
+            .map(|(centre, height, width)| Bar::new(centre, height).width(width).fill(color).stroke(egui::Stroke::NONE))
+            .collect();
+
+        let tooltip = tooltip.to_owned();
+        BarChart::new(name, bars).color(color).element_formatter(Box::new(move |bar, _| {
+            // a bar covers `bar_width` values centred on `argument`
+            let first = (bar.argument - (bar.bar_width - 1.0) / 2.0).round();
+            let last = first + bar.bar_width - 1.0;
+            if bar.bar_width <= 1.0 {
+                format!("{tooltip}  {first}: {}", bar.value)
+            } else {
+                format!("{tooltip}  {first}-{last}: {}", bar.value)
+            }
+        }))
     }
 
     fn paint_pane(ui: &egui::Ui, rect: egui::Rect, title: &str, layer: &Layer, view: &View) {
