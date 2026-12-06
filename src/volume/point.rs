@@ -3,7 +3,7 @@ pub const GREY_AVERAGE: [f64; 3] = [1.0 / 3.0; 3];
 pub const GREY_LUMINANCE: [f64; 3] = [0.299, 0.587, 0.114];
 
 impl Volume {
-    fn map_point(&self, t: impl Fn(usize, f64) -> f64) -> Volume {
+    pub(super) fn map_point(&self, t: impl Fn(usize, f64) -> f64) -> Volume {
         let tables = [0, 1, 2].map(|c| build_table(self.maxval, |r| t(c, r)));
         let new_data: Vec<u16> = self.data.iter().enumerate().map(|(i, &v)| tables[i % 3][v as usize]).collect();
 

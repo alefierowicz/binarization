@@ -37,9 +37,20 @@ impl Histogram {
                 let height = chunk.iter().sum::<u64>() as f64;
                 let width = chunk.len() as f64;
                 let start = (i * group_size) as f64;
-                // cast before division, so an even group lands on the half value (127.5, not 127)
+
                 let centre = start + (chunk.len() - 1) as f64 / 2.0;
                 (centre, height, width)
+            })
+            .collect()
+    }
+
+    /// running total of the counts: entry `i` is how many samples are <= `i`.
+    pub fn cumulative(&self) -> Vec<u64> {
+        self.counts
+            .iter()
+            .scan(0u64, |sum, &count| {
+                *sum += count;
+                Some(*sum)
             })
             .collect()
     }
@@ -54,5 +65,18 @@ impl Volume {
             }
         }
         channels.map(|counts| Histogram { counts, total: (self.w * self.h) as u64 })
+    }
+
+    /// histogram stretching
+    pub fn stretch(&self) -> Volume {
+        let histograms = self.histograms();
+        let edges: [(f64, f64); 3] = histograms.each_ref().map(|h| (h.min() as f64, h.max() as f64));
+        let maxval = self.maxval as f64;
+
+        self.map_point(|c, r| {
+            let (lo, hi) = edges[c];
+            // a single-value channel has nothing to stretch (and would divide by zero)
+            if lo == hi { r } else { (r - lo) / (hi - lo) * maxval }
+        })
     }
 }
