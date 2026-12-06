@@ -1,6 +1,7 @@
 use std::array;
 
 use crate::volume::Volume;
+use crate::volume::point::GREY_LUMINANCE;
 pub struct Histogram {
     counts: Vec<u64>,
     total: u64,
@@ -67,7 +68,11 @@ impl Volume {
         channels.map(|counts| Histogram { counts, total: (self.w * self.h) as u64 })
     }
 
-    /// histogram stretching
+    pub fn grey_histogram(&self) -> Histogram {
+        let [grey, _, _] = self.greyscale(GREY_LUMINANCE).histograms();
+        grey
+    }
+
     pub fn stretch(&self) -> Volume {
         let histograms = self.histograms();
         let edges: [(f64, f64); 3] = histograms.each_ref().map(|h| (h.min() as f64, h.max() as f64));

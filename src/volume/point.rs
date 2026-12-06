@@ -1,5 +1,4 @@
 use crate::volume::Volume;
-pub const GREY_AVERAGE: [f64; 3] = [1.0 / 3.0; 3];
 pub const GREY_LUMINANCE: [f64; 3] = [0.299, 0.587, 0.114];
 
 impl Volume {
@@ -19,6 +18,13 @@ impl Volume {
         }
 
         Volume { h: self.h, w: self.w, maxval: self.maxval, data: out }
+    }
+
+    pub fn binarize(&self, t: u16) -> Volume {
+        let grey = self.greyscale(GREY_LUMINANCE);
+        let (t, maxval) = (t as f64, self.maxval as f64);
+
+        grey.map_point(|_, r| if r <= t { 0.0 } else { maxval })
     }
 }
 

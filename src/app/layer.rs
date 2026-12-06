@@ -6,12 +6,15 @@ pub(super) struct Layer {
     volume: Volume,
     texture: Option<egui::TextureHandle>,
     histograms: [Histogram; 3],
+    /// luma greyscale histogram, the input for the threshold methods
+    grey: Histogram,
 }
 
 impl Layer {
     pub(super) fn new(volume: Volume) -> Self {
         let histograms = volume.histograms();
-        Self { volume, texture: None, histograms }
+        let grey = volume.grey_histogram();
+        Self { volume, texture: None, histograms, grey }
     }
 
     pub(super) fn volume(&self) -> &Volume {
@@ -25,6 +28,7 @@ impl Layer {
     /// the only way to change the image, also resets histograms
     pub(super) fn replace_volume(&mut self, volume: Volume) {
         self.histograms = volume.histograms();
+        self.grey = volume.grey_histogram();
         self.volume = volume;
         self.texture = None;
     }
@@ -41,5 +45,9 @@ impl Layer {
 
     pub(super) fn histograms(&self) -> &[Histogram; 3] {
         &self.histograms
+    }
+
+    pub(super) fn grey_histogram(&self) -> &Histogram {
+        &self.grey
     }
 }
