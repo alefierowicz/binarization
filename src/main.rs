@@ -1,9 +1,9 @@
 mod app;
 mod jpeg;
-mod threshold;
 mod loader;
 mod ppm;
 mod theme;
+mod threshold;
 mod volume;
 fn main() -> eframe::Result {
     eframe::run_native(
