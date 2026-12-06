@@ -79,4 +79,21 @@ impl Volume {
             if lo == hi { r } else { (r - lo) / (hi - lo) * maxval }
         })
     }
+
+    /// histogram equalization, per channel: each value maps to its share of the cumulative
+    /// count, so the output histogram comes out as flat as the integer values allow
+    pub fn equalize(&self) -> Volume {
+        let histograms = self.histograms();
+        let tables = histograms.each_ref().map(|h| {
+            let cdf = h.cumulative();
+            let cdf_min = cdf[h.min() as usize] as f64;
+            (cdf, cdf_min, h.total() as f64)
+        });
+        let maxval = self.maxval as f64;
+
+        self.map_point(|c, r| {
+            let (cdf, cdf_min, total) = &tables[c];
+            if total == cdf_min { r } else { (cdf[r as usize] as f64 - cdf_min) / (total - cdf_min) * maxval }
+        })
+    }
 }

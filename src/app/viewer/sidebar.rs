@@ -30,9 +30,16 @@ impl ViewerApp {
             if self.file.is_some() {
                 ui.separator();
                 section_header(ui, "histogram");
-                if ui.add(egui::Button::new("stretch").min_size(full_width)).clicked() {
-                    self.apply_to_result(|v| Ok(v.stretch()));
-                }
+                // two buttons side by side, each half the sidebar
+                let half_width = egui::vec2((ui.available_width() - ui.spacing().item_spacing.x) / 2.0, 0.0);
+                ui.horizontal(|ui| {
+                    if ui.add(egui::Button::new("stretch").min_size(half_width)).clicked() {
+                        self.apply_to_result(|v| Ok(v.stretch()));
+                    }
+                    if ui.add(egui::Button::new("equalize").min_size(half_width)).clicked() {
+                        self.apply_to_result(|v| Ok(v.equalize()));
+                    }
+                });
 
                 ui.separator();
                 if ui.add(egui::Button::new("reset").min_size(full_width)).clicked() {
