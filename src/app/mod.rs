@@ -11,7 +11,7 @@ pub struct ViewerApp {
     error: Option<String>,
     view: Option<viewer::View>,
     jpeg_quality: u8,
-    /// original and result next to each other, or only the result
+    /// the image pane shows the original instead of the result
     show_original: bool,
 }
 

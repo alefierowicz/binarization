@@ -12,10 +12,8 @@ impl ViewerApp {
                 ui.heading(&file.name);
                 let volume = file.original.volume();
                 ui.label(format!("{} x {}, max: {}", volume.width(), volume.height(), volume.maxval()));
-                
-                if ui.checkbox(&mut self.show_original, "show original").changed() {
-                    self.view = None;
-                }
+                // same pane size either way, so the current fit stays valid
+                ui.checkbox(&mut self.show_original, "show original");
                 ui.separator();
             }
 

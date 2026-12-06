@@ -2,7 +2,6 @@ use eframe::egui;
 
 use crate::volume::{Volume, histogram::Histogram};
 
-/// a volume together with the GPU texture rendered from it.
 pub(super) struct Layer {
     volume: Volume,
     texture: Option<egui::TextureHandle>,
@@ -23,7 +22,7 @@ impl Layer {
         self.texture.as_ref()
     }
 
-    /// the only way to change the image - drops the stale texture so it gets rebuilt
+    /// the only way to change the image, also resets histograms
     pub(super) fn replace_volume(&mut self, volume: Volume) {
         self.histograms = volume.histograms();
         self.volume = volume;

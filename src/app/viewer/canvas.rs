@@ -47,39 +47,41 @@ fn split(area: egui::Rect, count: usize) -> Vec<egui::Rect> {
 }
 
 impl ViewerApp {
-    /// central panel: the result, or original and result side by side, sharing one View
+    /// central panel: the image (result, or the original when toggled) on the left,
+    /// the result's histogram on the right
     pub(super) fn show_canvas(&mut self, ui: &mut egui::Ui) {
         let Some(file) = &self.file else { return };
 
         egui::CentralPanel::default().show(ui, |ui| {
-            let panes = if self.show_original {
-                vec![("original", &file.original), ("histogram", &file.result)]
-            } else {
-                vec![("result", &file.result), ("histogram", &file.result)]
-            };
+            let (title, layer) =
+                if self.show_original { ("original", &file.original) } else { ("result", &file.result) };
 
-            // lay out the panes and reserve their space
-            let rects = split(ui.available_rect_before_wrap(), panes.len());
-            let responses: Vec<egui::Response> =
-                rects.iter().map(|&rect| ui.allocate_rect(rect, egui::Sense::click_and_drag())).collect();
+            let rects = split(ui.available_rect_before_wrap(), 2);
+            let (image_rect, histogram_rect) = (rects[0], rects[1]);
 
-            // update the shared view from whichever pane got the input,
-            // before painting, so both panes show the same frame
-            if self.view.is_none() || responses.iter().any(|r| r.double_clicked()) {
-                let volume = file.result.volume();
+            // only the image pane takes pan/zoom input - the plot handles its own
+            let response = ui.allocate_rect(image_rect, egui::Sense::click_and_drag());
+
+            if self.view.is_none() || response.double_clicked() {
+                let volume = layer.volume();
                 let image_size = egui::vec2(volume.width() as f32, volume.height() as f32);
-                self.view = Some(View::fit(rects[0].size(), image_size));
+                self.view = Some(View::fit(image_rect.size(), image_size));
             }
             let Some(view) = &mut self.view else { return };
-            for (rect, response) in rects.iter().zip(&responses) {
-                view.handle_input(ui, *rect, response);
-            }
+            view.handle_input(ui, image_rect, &response);
+            Self::paint_pane(ui, image_rect, title, layer, view);
 
-            // paint every pane with the same view
-            for ((title, layer), rect) in panes.iter().zip(&rects) {
-                Self::paint_pane(ui, *rect, title, layer, view);
-            }
+            // the plot gets its own child ui, limited to the right pane
+            ui.scope_builder(egui::UiBuilder::new().max_rect(histogram_rect), |ui| {
+                Self::show_histogram(ui, &file.original, &file.result);
+            });
         });
+    }
+
+    /// right pane: the result's histogram, with the original's drawn faintly behind it
+    fn show_histogram(ui: &mut egui::Ui, _original: &Layer, _result: &Layer) {
+        // TODO step 2b/2d: group bins for display and draw them with egui_plot
+        ui.centered_and_justified(|ui| ui.label("histogram goes here"));
     }
 
     fn paint_pane(ui: &egui::Ui, rect: egui::Rect, title: &str, layer: &Layer, view: &View) {
