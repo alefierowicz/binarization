@@ -1,6 +1,7 @@
 use eframe::egui;
 
 use crate::app::ViewerApp;
+use crate::theme;
 
 const SIDEBAR_WIDTH: f32 = 280.0;
 
@@ -28,6 +29,12 @@ impl ViewerApp {
 
             if self.file.is_some() {
                 ui.separator();
+                section_header(ui, "histogram");
+                if ui.add(egui::Button::new("stretch").min_size(full_width)).clicked() {
+                    self.apply_to_result(|v| Ok(v.stretch()));
+                }
+
+                ui.separator();
                 if ui.add(egui::Button::new("reset").min_size(full_width)).clicked() {
                     self.reset_result();
                 }
@@ -39,4 +46,11 @@ impl ViewerApp {
             }
         });
     }
+}
+
+/// bold heading at the start of a sidebar section
+fn section_header(ui: &mut egui::Ui, text: &str) {
+    ui.add_space(4.0);
+    ui.label(egui::RichText::new(text).size(16.0).family(egui::FontFamily::Name(theme::BOLD.into())));
+    ui.add_space(4.0);
 }
