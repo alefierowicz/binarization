@@ -1,8 +1,11 @@
-mod percent_black;
+mod manual;
 mod mean_iterative;
+mod percent_black;
 
-use crate::{threshold::mean_iterative::MeanIterative, volume::histogram::Histogram};
+use crate::volume::histogram::Histogram;
 use eframe::egui;
+use manual::Manual;
+use mean_iterative::MeanIterative;
 use percent_black::PercentBlack;
 
 pub trait ThresholdMethod {
@@ -12,24 +15,7 @@ pub trait ThresholdMethod {
     fn params(&mut self, _ui: &mut egui::Ui, _maxval: u16) {}
 }
 
-pub struct Manual {
-    t: u16,
-}
-
-impl ThresholdMethod for Manual {
-    fn name(&self) -> &'static str {
-        "manual"
-    }
-
-    fn threshold(&self, histogram: &Histogram) -> u16 {
-        self.t.min(histogram.maxval())
-    }
-
-    fn params(&mut self, ui: &mut egui::Ui, maxval: u16) {
-        ui.add(egui::Slider::new(&mut self.t, 0..=maxval).text("threshold"));
-    }
-}
-
+/// every method, in dropdown order. a new method only needs a line here
 pub fn all() -> Vec<Box<dyn ThresholdMethod>> {
-    vec![Box::new(Manual { t: 127 }), Box::new(PercentBlack::new(50.0)), Box::new(MeanIterative{})]
+    vec![Box::new(Manual::new(127)), Box::new(PercentBlack::new(50.0)), Box::new(MeanIterative)]
 }

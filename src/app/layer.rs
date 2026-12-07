@@ -27,10 +27,8 @@ impl Layer {
 
     /// the only way to change the image, also resets histograms
     pub(super) fn replace_volume(&mut self, volume: Volume) {
-        self.histograms = volume.histograms();
-        self.grey = volume.grey_histogram();
-        self.volume = volume;
-        self.texture = None;
+        // a fresh layer: new histograms, texture re-uploaded next frame
+        *self = Self::new(volume);
     }
 
     /// renders and uploads the texture if there isn't one yet
