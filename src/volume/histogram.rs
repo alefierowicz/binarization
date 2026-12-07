@@ -45,7 +45,7 @@ impl Histogram {
             .collect()
     }
 
-    /// running total of the counts: entry `i` is how many samples are <= `i`.
+    // entry i is how many samples are <= i
     pub fn cumulative(&self) -> Vec<u64> {
         self.counts
             .iter()
@@ -85,8 +85,8 @@ impl Volume {
         })
     }
 
-    /// histogram equalization, per channel: each value maps to its share of the cumulative
-    /// count, so the output histogram comes out as flat as the integer values allow
+    /// each value maps to its share of the cumulative count, 
+    /// so the output histogram comes out as flat as the integer values allow
     pub fn equalize(&self) -> Volume {
         let histograms = self.histograms();
         let tables = histograms.each_ref().map(|h| {

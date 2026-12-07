@@ -1,17 +1,18 @@
 use eframe::egui;
 
-use super::View;
+use super::{HistogramMode, View};
 use crate::app::ViewerApp;
 use crate::app::layer::Layer;
+use crate::theme;
 use crate::volume::Volume;
 use crate::volume::histogram::Histogram;
-use egui_plot::{Bar, BarChart, ColorConflictHandling, Legend, Plot, uniform_grid_spacer};
+use egui_plot::{Bar, BarChart, ColorConflictHandling, Corner, Legend, Plot, VLine, uniform_grid_spacer};
 
 const MIN_LABEL_ZOOM: f32 = 30.0;
 const PANE_GAP: f32 = 8.0;
 const HISTOGRAM_BARS: usize = 256;
 const GHOST_ALPHA: u8 = 30;
-const RESULT_ALPHA: u8 = 115;
+const RESULT_ALPHA: u8 = 160;
 
 impl View {
     /// zoom and offset that fit the whole image into a pane, centered
@@ -55,6 +56,8 @@ impl ViewerApp {
     /// central panel: the image (result, or the original when toggled) on the left,
     /// the result's histogram on the right
     pub(super) fn show_canvas(&mut self, ui: &mut egui::Ui) {
+        // before `&mut self.view` is borrowed below, which would block this `&self` call
+        let threshold = self.current_threshold();
         let Some(file) = &self.file else { return };
 
         egui::CentralPanel::default().show(ui, |ui| {
@@ -78,24 +81,55 @@ impl ViewerApp {
 
             // the plot gets its own child ui, limited to the right pane
             ui.scope_builder(egui::UiBuilder::new().max_rect(histogram_rect), |ui| {
-                Self::show_histogram(ui, &file.original, &file.result);
+                Self::show_histogram(
+                    ui,
+                    &file.original,
+                    &file.result,
+                    threshold,
+                    &mut self.histogram_mode,
+                    &mut self.channels,
+                );
             });
         });
     }
 
-    fn show_histogram(ui: &mut egui::Ui, original: &Layer, result: &Layer) {
+    /// right pane: the result's histogram (R/G/B or luma), with the original's drawn faintly
+    /// behind it, the threshold line on top, and the mode / channel controls in the corner
+    fn show_histogram(
+        ui: &mut egui::Ui,
+        original: &Layer,
+        result: &Layer,
+        threshold: Option<u16>,
+        mode: &mut HistogramMode,
+        channels: &mut [bool; 3],
+    ) {
+        // same order as histograms(): R, G, B
         const CHANNELS: [(&str, [u8; 3]); 3] = [("R", [255, 0, 0]), ("G", [0, 255, 0]), ("B", [0, 0, 255])];
-
+        const GREY: [u8; 3] = [200, 200, 200];
+        // width : height of the plot - a histogram reads better wide than tall
         const ASPECT: f32 = 1.5;
 
+        // what gets drawn: (name, colour, original's histogram, result's histogram)
+        let series: Vec<(&str, [u8; 3], &Histogram, &Histogram)> = match *mode {
+            HistogramMode::Grey => vec![("luma", GREY, original.grey_histogram(), result.grey_histogram())],
+            HistogramMode::Rgb => CHANNELS
+                .iter()
+                .zip(original.histograms())
+                .zip(result.histograms())
+                .zip(channels.iter())
+                .filter(|(_, on)| **on)
+                .map(|(((&(name, rgb), orig), res), _)| (name, rgb, orig, res))
+                .collect(),
+        };
+
         let maxval = result.histograms()[0].maxval() as f64;
-        // tallest bar across both layers, so the y range fits whichever is higher
-        let tallest = [original, result]
+        // tallest bar of whatever is drawn, so the y range fits it
+        let tallest = series
             .iter()
-            .flat_map(|layer| layer.histograms())
+            .flat_map(|&(_, _, orig, res)| [orig, res])
             .flat_map(|histogram| histogram.display_bins(HISTOGRAM_BARS))
             .map(|(_, height, _)| height)
-            .fold(0.0, f64::max);
+            .fold(1.0, f64::max);
 
         // fixed aspect instead of filling the tall pane, centred vertically
         let width = ui.available_width();
@@ -105,7 +139,7 @@ impl ViewerApp {
         let unit = (maxval + 1.0) / HISTOGRAM_BARS as f64;
         let x_steps = [8.0 * unit, 32.0 * unit, 64.0 * unit];
 
-        Plot::new("histogram")
+        let plot = Plot::new("histogram")
             .width(width)
             .height(height)
             .x_grid_spacer(uniform_grid_spacer(move |_| x_steps))
@@ -114,20 +148,53 @@ impl ViewerApp {
             .allow_scroll(false)
             .allow_boxed_zoom(false)
             .legend(
-                Legend::default().color_conflict_handling(ColorConflictHandling::PickLast).follow_insertion_order(true),
+                // top-left, the controls take the top-right corner
+                Legend::default()
+                    .position(Corner::LeftTop)
+                    .color_conflict_handling(ColorConflictHandling::PickLast)
+                    .follow_insertion_order(true),
             )
             .show(ui, |plot_ui| {
                 plot_ui.set_plot_bounds_x(-0.5..=maxval + 0.5);
                 plot_ui.set_plot_bounds_y(0.0..=tallest * 1.05);
 
-                for (layer, alpha, suffix) in [(original, GHOST_ALPHA, " (original)"), (result, RESULT_ALPHA, "")] {
-                    for (histogram, (name, [r, g, b])) in layer.histograms().iter().zip(CHANNELS) {
+                // original first, so the result is drawn over it
+                for (is_original, alpha, suffix) in [(true, GHOST_ALPHA, " (original)"), (false, RESULT_ALPHA, "")] {
+                    for &(name, [r, g, b], orig, res) in &series {
+                        let histogram = if is_original { orig } else { res };
                         let color = egui::Color32::from_rgba_unmultiplied(r, g, b, alpha);
                         let tooltip = format!("{name}{suffix}");
                         plot_ui.bar_chart(Self::build_bar_chart(histogram, name, &tooltip, color));
                     }
                 }
+
+                // after the bars so it's drawn on top. bar T is centred on T and goes black,
+                // so the actual cut is its right edge, T + 0.5
+                if let Some(t) = threshold {
+                    plot_ui.vline(VLine::new(format!("T = {t}"), t as f64 + 0.5).color(theme::ACCENT).width(2.0));
+                }
             });
+
+        // controls over the plot's top-right corner, added after it so they get the clicks
+        let corner = plot.response.rect.shrink(8.0);
+        let builder = egui::UiBuilder::new().max_rect(corner).layout(egui::Layout::right_to_left(egui::Align::Min));
+        ui.scope_builder(builder, |ui| {
+            egui::Frame::popup(ui.style()).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    egui::ComboBox::from_id_salt("histogram_mode").selected_text(mode.label()).show_ui(ui, |ui| {
+                        for option in HistogramMode::ALL {
+                            ui.selectable_value(mode, option, option.label());
+                        }
+                    });
+                    if *mode == HistogramMode::Rgb {
+                        for (on, (name, [r, g, b])) in channels.iter_mut().zip(CHANNELS) {
+                            let text = egui::RichText::new(name).color(egui::Color32::from_rgb(r, g, b));
+                            ui.toggle_value(on, text);
+                        }
+                    }
+                });
+            });
+        });
     }
 
     fn build_bar_chart(histogram: &Histogram, name: &str, tooltip: &str, color: egui::Color32) -> BarChart {

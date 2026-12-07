@@ -14,6 +14,10 @@ pub struct ViewerApp {
     jpeg_quality: u8,
     /// the image pane shows the original instead of the result
     show_original: bool,
+    /// what the histogram pane plots: R/G/B or the luma histogram
+    histogram_mode: viewer::HistogramMode,
+    /// which of R, G, B are drawn in RGB mode
+    channels: [bool; 3],
     /// every thresholding method, each keeping its own parameters
     methods: Vec<Box<dyn ThresholdMethod>>,
     /// index into `methods` of the one picked in the dropdown
@@ -42,6 +46,8 @@ impl Default for ViewerApp {
             view: None,
             jpeg_quality: 90,
             show_original: false,
+            histogram_mode: viewer::HistogramMode::Rgb,
+            channels: [true; 3],
             methods: threshold::all(),
             selected: 0,
         }
