@@ -1,6 +1,7 @@
 mod percent_black;
+mod mean_iterative;
 
-use crate::volume::histogram::Histogram;
+use crate::{threshold::mean_iterative::MeanIterative, volume::histogram::Histogram};
 use eframe::egui;
 use percent_black::PercentBlack;
 
@@ -30,5 +31,5 @@ impl ThresholdMethod for Manual {
 }
 
 pub fn all() -> Vec<Box<dyn ThresholdMethod>> {
-    vec![Box::new(Manual { t: 127 }), Box::new(PercentBlack::new(50.0))]
+    vec![Box::new(Manual { t: 127 }), Box::new(PercentBlack::new(50.0)), Box::new(MeanIterative{})]
 }

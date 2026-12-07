@@ -55,6 +55,17 @@ impl Histogram {
             })
             .collect()
     }
+
+    pub fn range_mean(&self, lo: usize, hi: usize) -> Option<f64> {
+        let range = &self.counts[lo..hi];
+        let count: u64 = range.iter().sum();
+        if count == 0 {
+            return None;
+        }
+        let weighted: f64 = range.iter().enumerate().map(|(i, &v)| (lo + i) as f64 * v as f64).sum();
+
+        Some(weighted / count as f64)
+    }
 }
 
 impl Volume {
