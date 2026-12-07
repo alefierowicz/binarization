@@ -10,7 +10,7 @@ use egui_plot::{Bar, BarChart, ColorConflictHandling, Legend, Plot, uniform_grid
 const MIN_LABEL_ZOOM: f32 = 30.0;
 const PANE_GAP: f32 = 8.0;
 const HISTOGRAM_BARS: usize = 256;
-const GHOST_ALPHA: u8 = 60;
+const GHOST_ALPHA: u8 = 30;
 const RESULT_ALPHA: u8 = 115;
 
 impl View {

@@ -2,6 +2,7 @@ mod landing;
 mod layer;
 mod viewer;
 
+use crate::threshold::{self, ThresholdMethod};
 use crate::{jpeg, loader::load_file, volume::Volume};
 use eframe::egui;
 use layer::Layer;
@@ -13,6 +14,10 @@ pub struct ViewerApp {
     jpeg_quality: u8,
     /// the image pane shows the original instead of the result
     show_original: bool,
+    /// every thresholding method, each keeping its own parameters
+    methods: Vec<Box<dyn ThresholdMethod>>,
+    /// index into `methods` of the one picked in the dropdown
+    selected: usize,
 }
 
 /// an open image: the untouched original and the result that operations are applied to.
@@ -31,7 +36,15 @@ impl LoadedFile {
 
 impl Default for ViewerApp {
     fn default() -> Self {
-        Self { file: None, error: None, view: None, jpeg_quality: 90, show_original: false }
+        Self {
+            file: None,
+            error: None,
+            view: None,
+            jpeg_quality: 90,
+            show_original: false,
+            methods: threshold::all(),
+            selected: 0,
+        }
     }
 }
 
@@ -94,6 +107,13 @@ impl ViewerApp {
         let original = file.original.volume().clone();
 
         self.set_result(original);
+    }
+
+    /// T from the selected method, computed on the result's grey histogram.
+    /// None while no file is open
+    fn current_threshold(&self) -> Option<u16> {
+        let file = self.file.as_ref()?;
+        Some(self.methods[self.selected].threshold(file.result.grey_histogram()))
     }
 
     /// runs any operation on the result, so operations stack. `op` gets the current result

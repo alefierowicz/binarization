@@ -42,6 +42,10 @@ impl ViewerApp {
                 });
 
                 ui.separator();
+                section_header(ui, "binarization");
+                self.show_binarization(ui, full_width);
+
+                ui.separator();
                 if ui.add(egui::Button::new("reset").min_size(full_width)).clicked() {
                     self.reset_result();
                 }
@@ -52,6 +56,32 @@ impl ViewerApp {
                 ui.colored_label(ui.visuals().error_fg_color, msg);
             }
         });
+    }
+}
+
+impl ViewerApp {
+    /// method dropdown, the selected method's parameters, the live T and the apply button
+    fn show_binarization(&mut self, ui: &mut egui::Ui, full_width: egui::Vec2) {
+        egui::ComboBox::from_id_salt("threshold_method")
+            .width(ui.available_width())
+            .selected_text(self.methods[self.selected].name())
+            .show_ui(ui, |ui| {
+                for (i, method) in self.methods.iter().enumerate() {
+                    ui.selectable_value(&mut self.selected, i, method.name());
+                }
+            });
+
+        // read before params() borrows the methods mutably
+        let Some(maxval) = self.file.as_ref().map(|file| file.result.volume().maxval()) else { return };
+        self.methods[self.selected].params(ui, maxval);
+
+        // after params(), so a slider change shows up in the same frame
+        let Some(t) = self.current_threshold() else { return };
+        ui.label(format!("T = {t}"));
+
+        if ui.add(egui::Button::new("apply").min_size(full_width)).clicked() {
+            self.apply_to_result(|v| Ok(v.binarize(t)));
+        }
     }
 }
 
