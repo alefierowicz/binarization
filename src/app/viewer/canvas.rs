@@ -168,10 +168,10 @@ impl ViewerApp {
                     }
                 }
 
-                // after the bars so it's drawn on top. bar T is centred on T and goes black,
-                // so the actual cut is its right edge, T + 0.5
+                // after the bars so it's drawn on top. bar T is centred on T and goes white,
+                // so the actual cut is its left edge, T - 0.5
                 if let Some(t) = threshold {
-                    plot_ui.vline(VLine::new(format!("T = {t}"), t as f64 + 0.5).color(theme::ACCENT).width(2.0));
+                    plot_ui.vline(VLine::new(format!("T = {t}"), t as f64 - 0.5).color(theme::ACCENT).width(2.0));
                 }
             });
 

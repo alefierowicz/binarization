@@ -2,7 +2,7 @@ use crate::threshold::ThresholdMethod;
 use crate::volume::histogram::Histogram;
 use eframe::egui;
 
-/// T is the lowest value at which `percent` of all samples are at or below it
+/// T is the smallest value with at least `percent` of all samples below it
 pub struct PercentBlack {
     percent: f64,
 }
@@ -22,8 +22,14 @@ impl ThresholdMethod for PercentBlack {
         let cdf = histogram.cumulative();
         let target = self.percent / 100.0 * histogram.total() as f64;
 
-        // the last cdf entry equals total, which is always >= target, so a match always exists
-        cdf.iter().position(|&count| count as f64 >= target).expect("cdf never reaches total") as u16
+        if target <= 0.0 {
+            return 0;
+        }
+        // first value whose cumulative count (samples <= it) reaches the target.
+        let last_black = cdf.iter().position(|&count| count as f64 >= target).expect("cdf never reaches total");
+
+        // black is `< T`, so T sits one above the last black value.
+        (last_black + 1).min(histogram.maxval() as usize) as u16
     }
 
     fn params(&mut self, ui: &mut egui::Ui, _maxval: u16) {

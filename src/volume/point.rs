@@ -24,7 +24,8 @@ impl Volume {
         let grey = self.greyscale(GREY_LUMINANCE);
         let (t, maxval) = (t as f64, self.maxval as f64);
 
-        grey.map_point(|_, r| if r <= t { 0.0 } else { maxval })
+        // samples below T go black, T and above go white
+        grey.map_point(|_, r| if r < t { 0.0 } else { maxval })
     }
 }
 

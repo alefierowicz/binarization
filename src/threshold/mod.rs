@@ -6,6 +6,7 @@ use percent_black::PercentBlack;
 
 pub trait ThresholdMethod {
     fn name(&self) -> &'static str;
+    /// T for this histogram: samples below T go black, T and above go white
     fn threshold(&self, histogram: &Histogram) -> u16;
     fn params(&mut self, _ui: &mut egui::Ui, _maxval: u16) {}
 }
