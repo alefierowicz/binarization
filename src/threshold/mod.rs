@@ -1,5 +1,8 @@
+mod percent_black;
+
 use crate::volume::histogram::Histogram;
 use eframe::egui;
+use percent_black::PercentBlack;
 
 pub trait ThresholdMethod {
     fn name(&self) -> &'static str;
@@ -26,5 +29,5 @@ impl ThresholdMethod for Manual {
 }
 
 pub fn all() -> Vec<Box<dyn ThresholdMethod>> {
-    vec![Box::new(Manual { t: 127 })]
+    vec![Box::new(Manual { t: 127 }), Box::new(PercentBlack::new(50.0))]
 }

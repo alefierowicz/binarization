@@ -85,7 +85,7 @@ impl Volume {
         })
     }
 
-    /// each value maps to its share of the cumulative count, 
+    /// each value maps to its share of the cumulative count,
     /// so the output histogram comes out as flat as the integer values allow
     pub fn equalize(&self) -> Volume {
         let histograms = self.histograms();
